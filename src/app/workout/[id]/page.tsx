@@ -7,7 +7,8 @@ import { useWorkouts } from '@/lib/store';
 import { Workout } from '@/lib/types';
 import ExerciseDetail from '@/components/ExerciseDetail';
 import VideoRecorder from '@/components/VideoRecorder';
-import exercisesData from '@/data/exercises.json';
+import { getAllExercises, getExerciseByName, getExerciseById, matchesExercise } from '@/lib/exercise-utils';
+const exerciseCatalog = getAllExercises();
 
 const getWorkoutTimerKey = (workoutId: string) => `kinetic_workout_start_${workoutId}`;
 
@@ -232,11 +233,12 @@ export default function WorkoutPage() {
     updateWorkout(workout.id, { exercises: newSets });
   };
 
-  const handleAddExercise = (exerciseName: string) => {
+  const handleAddExercise = (exerciseName: string, exerciseRef: string) => {
     if (!workout) return;
     const newExercise = {
       id: `ex-${Date.now()}`,
       name: exerciseName,
+      exerciseRef,
       sets: [
         { id: `set-${Date.now()}-1`, weight: 0, reps: 0, completed: false },
         { id: `set-${Date.now()}-2`, weight: 0, reps: 0, completed: false },
@@ -348,7 +350,7 @@ export default function WorkoutPage() {
                   {!hiddenSets[exercise.id] && (
                   <div className="flex flex-wrap gap-1 mt-1">
                     {(() => {
-                      const ex = exercisesData.exercises.find((e: any) => e.name === exercise.name);
+                      const ex = (exercise.exerciseRef ? getExerciseById(exercise.exerciseRef) : undefined) || getExerciseByName(exercise.name);
                       return ex ? ex.equipment.slice(0, 3).map((eq: string) => (
                         <span key={eq} className="text-xs px-2 py-0.5 bg-dark-600 text-gray-400 rounded">{eq}</span>
                       )) : null;
@@ -378,7 +380,7 @@ export default function WorkoutPage() {
               <div className="p-4 border-b border-dark-700 bg-dark-800/50">
                 <div className="flex flex-wrap gap-2 mb-3">
                   {(() => {
-                    const ex = exercisesData.exercises.find((e: any) => e.name === exercise.name);
+                    const ex = (exercise.exerciseRef ? getExerciseById(exercise.exerciseRef) : undefined) || getExerciseByName(exercise.name);
                     return ex ? (
                       <>
                         {ex.muscleGroups.slice(0, 2).map((m: string) => (
@@ -400,7 +402,7 @@ export default function WorkoutPage() {
             {/* Exercise Details - Full - hide when sets hidden */}
             {!hiddenSets[exercise.id] && expandedExercise?.id === exercise.id && expandedExercise.level === 'full' && (
               <div className="p-4 border-b border-dark-700 bg-dark-800/50">
-                <ExerciseDetail exerciseName={exercise.name} compact />
+                <ExerciseDetail exerciseName={exercise.name} exerciseRef={exercise.exerciseRef} compact />
               </div>
             )}
             
@@ -691,14 +693,14 @@ export default function WorkoutPage() {
               onChange={(e) => setExerciseSearch(e.target.value)}
               className="w-full bg-dark-700 border border-dark-600 rounded-lg px-4 py-3 text-white mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
             />
+            <p className="mb-2 text-xs text-gray-400"><span>Exercise data by <a className="underline hover:text-white" href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a> · <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (metadata adapted).</span></p>
             <div className="flex-1 overflow-y-auto space-y-2">
-              {exercisesData.exercises
-                .filter((e: any) => e.name.toLowerCase().includes(exerciseSearch.toLowerCase()))
-                .slice(0, 20)
+              {exerciseCatalog
+                .filter(e => matchesExercise(e, exerciseSearch))
                 .map((exercise: any) => (
                   <button
-                    key={exercise.name}
-                    onClick={() => handleAddExercise(exercise.name)}
+                    key={exercise.id}
+                    onClick={() => handleAddExercise(exercise.name, exercise.id)}
                     className="w-full p-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-left transition-colors"
                   >
                     <p className="text-white font-medium">{exercise.name}</p>

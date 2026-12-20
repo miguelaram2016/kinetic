@@ -1,11 +1,19 @@
 import { Exercise, ExerciseFilter, MuscleGroup, Equipment, MovementPattern } from './exercise-types';
 import exercisesData from '@/data/exercises.json';
+import moveKitCatalog from '@/data/movekit-catalog.json';
+import { mergeExerciseCatalog, findExerciseByName, matchesExercise, exerciseTerms, normalize } from './movekit-adapter';
+export { matchesExercise } from './movekit-adapter';
+export const exerciseAttribution = moveKitCatalog.license.attribution;
+export const exerciseCatalogSource = moveKitCatalog.source;
 
 // Re-export ExerciseFilter for convenience
 export type { ExerciseFilter } from './exercise-types';
 
 // Type assertion for the imported JSON
-const exercises: Exercise[] = exercisesData.exercises as Exercise[];
+const exercises: Exercise[] = mergeExerciseCatalog(exercisesData.exercises as Exercise[], moveKitCatalog.exercises);
+export function mergeWithMoveKit(legacy: Exercise[]): Exercise[] {
+  return mergeExerciseCatalog(legacy, moveKitCatalog.exercises);
+}
 
 // ============ CORE GETTERS ============
 
@@ -27,7 +35,7 @@ export function getExerciseById(id: string): Exercise | undefined {
  * Get exercise by name (case-insensitive)
  */
 export function getExerciseByName(name: string): Exercise | undefined {
-  return exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+  return findExerciseByName(exercises, name);
 }
 
 // ============ FILTER BY MUSCLE GROUP ============
@@ -112,9 +120,7 @@ export function searchExercisesByName(query: string): Exercise[] {
   const lowerQuery = query.toLowerCase().trim();
   if (!lowerQuery) return exercises;
   
-  return exercises.filter(e => 
-    e.name.toLowerCase().includes(lowerQuery)
-  );
+  return exercises.filter(e => matchesExercise(e, query));
 }
 
 /**
@@ -122,49 +128,16 @@ export function searchExercisesByName(query: string): Exercise[] {
  * Returns sorted results by relevance
  */
 export function fuzzySearchExercises(query: string): Array<{ exercise: Exercise; score: number }> {
-  const lowerQuery = query.toLowerCase().trim();
-  if (!lowerQuery) {
-    return exercises.map(e => ({ exercise: e, score: 0 }));
-  }
-
-  const results: Array<{ exercise: Exercise; score: number }> = [];
-
-  for (const exercise of exercises) {
-    const name = exercise.name.toLowerCase();
-    let score = 0;
-
-    // Exact match
-    if (name === lowerQuery) {
-      score = 100;
-    }
-    // Starts with query
-    else if (name.startsWith(lowerQuery)) {
-      score = 80;
-    }
-    // Word starts with query
-    else if (name.split(' ').some(word => word.startsWith(lowerQuery))) {
-      score = 60;
-    }
-    // Contains query
-    else if (name.includes(lowerQuery)) {
-      score = 40;
-    }
-    // Fuzzy match (character match percentage)
-    else {
-      const matches = lowerQuery.split('').filter(char => name.includes(char)).length;
-      const matchRatio = matches / lowerQuery.length;
-      if (matchRatio > 0.5) {
-        score = Math.round(matchRatio * 30);
-      }
-    }
-
-    if (score > 0) {
-      results.push({ exercise, score });
-    }
-  }
-
-  // Sort by score descending
-  return results.sort((a, b) => b.score - a.score);
+  const needle = normalize(query);
+  if (!needle) return exercises.map(exercise => ({ exercise, score: 0 }));
+  return exercises.map(exercise => {
+    const name = normalize(exercise.name);
+    const terms = exerciseTerms(exercise).map(normalize);
+    const score = name === needle ? 100 : terms.includes(needle) ? 95 :
+      name.startsWith(needle) ? 80 : terms.some(term => term.startsWith(needle)) ? 65 :
+      terms.some(term => term.includes(needle)) ? 40 : 0;
+    return { exercise, score };
+  }).filter(result => result.score > 0).sort((a, b) => b.score - a.score || a.exercise.name.localeCompare(b.exercise.name));
 }
 
 // ============ COMBINED FILTER ============
@@ -207,7 +180,7 @@ export function filterExercises(filter: ExerciseFilter): Exercise[] {
   if (filter.searchQuery) {
     const query = filter.searchQuery.toLowerCase();
     result = result.filter(e => 
-      e.name.toLowerCase().includes(query) ||
+      matchesExercise(e, query) ||
       e.muscleGroups.some(mg => mg.toLowerCase().includes(query)) ||
       e.equipment.some(eq => eq.toLowerCase().includes(query))
     );

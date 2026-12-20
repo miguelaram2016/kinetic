@@ -2,26 +2,15 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import exercisesData from '@/data/exercises.json';
+import { getAllExercises, matchesExercise } from '@/lib/exercise-utils';
+import type { Exercise } from '@/lib/exercise-types';
 import programsData from '@/data/programs.json';
 import workoutsData from '@/data/workouts.json';
 import { usePrograms } from '@/lib/store';
 
-type Tab = 'exercises' | 'programs' | 'workouts';
+const exercises = getAllExercises();
 
-interface Exercise {
-  id: string;
-  name: string;
-  muscleGroups: string[];
-  secondaryMuscles: string[];
-  equipment: string[];
-  difficulty: string;
-  instructions: string[];
-  tips: string[];
-  videoUrl?: string;
-  movementPattern: string[];
-  caloriesPerMinute?: number;
-}
+type Tab = 'exercises' | 'programs' | 'workouts';
 
 interface Program {
   id: string;
@@ -63,11 +52,11 @@ interface WorkoutTemplate {
 
 // Get unique values for filters
 const allMuscleGroups = Array.from(
-  new Set(exercisesData.exercises.flatMap((e: { muscleGroups: string[] }) => e.muscleGroups))
+  new Set(exercises.flatMap((e: { muscleGroups: string[] }) => e.muscleGroups))
 ).sort();
 
 const allEquipment = Array.from(
-  new Set(exercisesData.exercises.flatMap((e: { equipment: string[] }) => e.equipment))
+  new Set(exercises.flatMap((e: { equipment: string[] }) => e.equipment))
 ).sort();
 
 const difficulties = ['beginner', 'intermediate', 'advanced'];
@@ -84,6 +73,8 @@ export default function ReferencePage() {
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('');
   const [sortBy, setSortBy] = useState<'name' | 'difficulty'>('name');
+  const [visibleCount, setVisibleCount] = useState(60);
+  useEffect(() => { setVisibleCount(60); }, [searchQuery, selectedMuscleGroup, selectedEquipment, selectedDifficulty, sortBy]);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
   
   // Favorites
@@ -108,13 +99,13 @@ export default function ReferencePage() {
 
   // Filtered and sorted exercises
   const filteredExercises = useMemo(() => {
-    let filtered = exercisesData.exercises.filter((exercise: Exercise) => {
+    let filtered = exercises.filter((exercise: Exercise) => {
       const matchesSearch = !searchQuery || 
-        exercise.name.toLowerCase().includes(searchQuery.toLowerCase());
+        matchesExercise(exercise, searchQuery);
       const matchesMuscleGroup = !selectedMuscleGroup || 
-        exercise.muscleGroups.includes(selectedMuscleGroup);
+        [...exercise.muscleGroups, ...exercise.secondaryMuscles].some(m => m === selectedMuscleGroup);
       const matchesEquipment = !selectedEquipment || 
-        exercise.equipment.includes(selectedEquipment);
+        exercise.equipment.some(eq => eq === selectedEquipment);
       const matchesDifficulty = !selectedDifficulty || 
         exercise.difficulty === selectedDifficulty;
       
@@ -137,7 +128,7 @@ export default function ReferencePage() {
 
   // Get exercise by ID
   const getExerciseById = (id: string): Exercise | undefined => {
-    return exercisesData.exercises.find((e: Exercise) => e.id === id);
+    return exercises.find((e: Exercise) => e.id === id);
   };
 
   // Get workout name from workout template
@@ -268,9 +259,10 @@ export default function ReferencePage() {
 
           {/* Results Count */}
           <p className="text-gray-400 text-sm">
-            Showing {filteredExercises.length} of {exercisesData.exercises.length} exercises
+            {filteredExercises.length} matching exercises · {exercises.length} total
           </p>
 
+          <p className="text-gray-400 text-xs"><span>Exercise data by <a className="underline hover:text-white" href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a> · <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (metadata adapted).</span></p>
           {/* Exercise List */}
           {selectedExercise ? (
             // Exercise Detail View
@@ -302,6 +294,7 @@ export default function ReferencePage() {
               <div className="p-4 md:p-6 space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-white">{selectedExercise.name}</h2>
+                  {selectedExercise.moveKitId && <p className="mt-2 text-sm text-gray-400">{[...selectedExercise.movementPattern, selectedExercise.mechanic, selectedExercise.isUnilateral ? "unilateral" : null].filter(Boolean).join(" · ")} · MoveKit #{selectedExercise.moveKitId}</p>}
                   <div className="flex flex-wrap gap-2 mt-2">
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                       selectedExercise.difficulty === 'beginner' ? 'bg-green-500/20 text-green-400' :
@@ -346,6 +339,7 @@ export default function ReferencePage() {
                 {/* Instructions */}
                 <div>
                   <h3 className="text-lg font-semibold text-white mb-3">Instructions</h3>
+                  <p className="text-sm text-gray-400">{selectedExercise.instructions.length === 0 ? "Coaching instructions are not yet available for this exercise." : ""}</p>
                   <ol className="space-y-2">
                     {selectedExercise.instructions.map((instruction, idx) => (
                       <li key={idx} className="flex gap-3">
@@ -391,7 +385,7 @@ export default function ReferencePage() {
 
                 {/* Substitutions - Same muscle, different equipment */}
                 {(() => {
-                  const substitutions = exercisesData.exercises.filter((e: Exercise) => 
+                  const substitutions = exercises.filter((e: Exercise) => 
                     e.id !== selectedExercise.id &&
                     e.muscleGroups.some(mg => selectedExercise.muscleGroups.includes(mg)) &&
                     !e.equipment.some(eq => selectedExercise.equipment.includes(eq))
@@ -422,7 +416,7 @@ export default function ReferencePage() {
 
                 {/* All exercises targeting same muscles */}
                 {(() => {
-                  const sameMuscles = exercisesData.exercises.filter((e: Exercise) => 
+                  const sameMuscles = exercises.filter((e: Exercise) => 
                     e.id !== selectedExercise.id &&
                     e.muscleGroups.some(mg => selectedExercise.muscleGroups.includes(mg))
                   ).slice(0, 6);
@@ -454,7 +448,7 @@ export default function ReferencePage() {
           ) : (
             // Exercise List View
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredExercises.map((exercise: Exercise) => (
+              {filteredExercises.slice(0, visibleCount).map((exercise: Exercise) => (
                 <div
                   key={exercise.id}
                   className="bg-dark-800 rounded-xl border border-dark-700 p-4 hover:border-primary/50 transition-colors cursor-pointer"
@@ -497,6 +491,9 @@ export default function ReferencePage() {
             </div>
           )}
 
+          {!selectedExercise && filteredExercises.length > visibleCount && (
+            <button className="mx-auto block px-5 py-3 bg-dark-700 rounded-xl text-white" onClick={() => setVisibleCount(n => n + 60)}>Show more exercises</button>
+          )}
           {filteredExercises.length === 0 && (
             <div className="text-center py-12">
               <p className="text-gray-400">No exercises match your filters</p>

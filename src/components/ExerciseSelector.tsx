@@ -9,17 +9,12 @@ interface ExerciseSelectorProps {
   onClose: () => void;
 }
 
-const MUSCLE_GROUPS: MuscleGroup[] = [
-  'chest', 'back', 'shoulders', 'biceps', 'triceps', 'quadriceps', 
-  'hamstrings', 'glutes', 'calves', 'core', 'abs', 'obliques'
-];
-
-const EQUIPMENT_LIST: Equipment[] = [
-  'barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell'
-];
+const MUSCLE_GROUPS = [...new Set(getAllExercises().flatMap(e => [...e.muscleGroups, ...e.secondaryMuscles]))].sort();
+const EQUIPMENT_LIST = [...new Set(getAllExercises().flatMap(e => e.equipment))].sort();
 
 export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelectorProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [limit, setLimit] = useState(50);
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | ''>('');
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | ''>('');
   const [activeTab, setActiveTab] = useState<'all' | 'chest' | 'back' | 'shoulders' | 'legs' | 'arms' | 'core'>('all');
@@ -86,7 +81,7 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
             type="text"
             placeholder="Search exercises..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setLimit(50); }}
             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary"
             autoFocus
           />
@@ -95,7 +90,7 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
           <div className="flex flex-wrap gap-2 mt-3">
             <select
               value={selectedMuscle}
-              onChange={(e) => setSelectedMuscle(e.target.value as MuscleGroup | '')}
+              onChange={(e) => {setSelectedMuscle(e.target.value as MuscleGroup | ''); setLimit(50);}}
               className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white"
             >
               <option value="">All Muscles</option>
@@ -106,7 +101,7 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
             
             <select
               value={selectedEquipment}
-              onChange={(e) => setSelectedEquipment(e.target.value as Equipment | '')}
+              onChange={(e) => {setSelectedEquipment(e.target.value as Equipment | ''); setLimit(50);}}
               className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white"
             >
               <option value="">All Equipment</option>
@@ -134,7 +129,7 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
           {(['all', 'chest', 'back', 'shoulders', 'legs', 'arms', 'core'] as const).map(tab => (
             <button
               key={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => {setActiveTab(tab); setLimit(50);}}
               className={`px-3 py-1.5 text-sm rounded-t-lg transition-colors ${
                 activeTab === tab
                   ? 'bg-gray-800 text-white'
@@ -154,7 +149,7 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
             </div>
           ) : (
             <div className="grid gap-2">
-              {exercises.slice(0, 50).map(exercise => (
+              {exercises.slice(0, limit).map(exercise => (
                 <button
                   key={exercise.id}
                   onClick={() => handleSelect(exercise)}
@@ -186,7 +181,9 @@ export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelector
         </div>
         
         <div className="p-3 border-t border-gray-700 text-xs text-gray-500 text-center">
-          Showing {Math.min(exercises.length, 50)} of {exercises.length} exercises
+          Showing {Math.min(exercises.length, limit)} of {exercises.length} exercises
+          {exercises.length > limit && <button className="ml-2 text-primary underline" onClick={() => setLimit(n => n + 50)}>Show more</button>}
+          <p className="mt-1"><span>Exercise data by <a className="underline hover:text-white" href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a> · <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (metadata adapted).</span></p>
         </div>
       </div>
     </div>
