@@ -9,8 +9,8 @@ interface ExerciseSelectorProps {
   onClose: () => void;
 }
 
-const MUSCLE_GROUPS = [...new Set(getAllExercises().flatMap(e => [...e.muscleGroups, ...e.secondaryMuscles]))].sort();
-const EQUIPMENT_LIST = [...new Set(getAllExercises().flatMap(e => e.equipment))].sort();
+const MUSCLE_GROUPS = Array.from(new Set(getAllExercises().flatMap(e => [...e.muscleGroups, ...e.secondaryMuscles]))).sort();
+const EQUIPMENT_LIST = Array.from(new Set(getAllExercises().flatMap(e => e.equipment))).sort();
 
 export default function ExerciseSelector({ onSelect, onClose }: ExerciseSelectorProps) {
   const [searchQuery, setSearchQuery] = useState('');

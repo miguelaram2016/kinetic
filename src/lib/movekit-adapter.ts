@@ -27,7 +27,7 @@ const legacyLinks: Record<string, string> = {
 
 function metadata(record: MoveKitRecord) {
   return {
-    moveKitId: record.id, moveKitSlug: record.slug, aliases: [...new Set([record.name, ...record.aliases])],
+    moveKitId: record.id, moveKitSlug: record.slug, aliases: Array.from(new Set([record.name, ...record.aliases])),
     localized: record.localized, mechanic: record.mechanic, forceType: record.forceType,
     isUnilateral: record.isUnilateral, met: record.met, implementsNeeded: record.implementsNeeded,
   };
