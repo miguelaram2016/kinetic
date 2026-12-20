@@ -7,6 +7,8 @@
 
 import fs from 'fs';
 import path from 'path';
+import { mergeWithMoveKit } from './exercise-utils';
+import { findExerciseByName } from './movekit-adapter';
 
 const DATA_DIR = path.join(process.cwd(), 'src', 'data');
 
@@ -327,13 +329,11 @@ async function handleFoodCommand(action: string, params: any): Promise<AIRespons
 
 async function handleExerciseCommand(action: string, params: any): Promise<AIResponse> {
   const exercisesPath = path.join(DATA_DIR, 'exercises.json');
-  const exercisesData = JSON.parse(fs.readFileSync(exercisesPath, 'utf-8'));
+  const exercises = mergeWithMoveKit(JSON.parse(fs.readFileSync(exercisesPath, 'utf-8')).exercises || []);
   
   if (action === 'get') {
     if (params.exercise) {
-      const exercise = exercisesData.exercises.find(
-        (e: any) => e.name.toLowerCase() === params.exercise.toLowerCase()
-      );
+      const exercise = findExerciseByName(exercises, params.exercise);
       
       if (exercise) {
         return {
@@ -350,8 +350,8 @@ async function handleExerciseCommand(action: string, params: any): Promise<AIRes
     // Return all exercises
     return {
       success: true,
-      message: `Found ${exercisesData.exercises.length} exercises`,
-      data: exercisesData.exercises,
+      message: `Found ${exercises.length} exercises`,
+      data: exercises,
       command: { action, entity: 'exercise', params, raw: '' }
     };
   }
@@ -407,11 +407,9 @@ function findExerciseId(exerciseName: string): string | null {
   if (!exerciseName) return null;
   
   const exercisesPath = path.join(DATA_DIR, 'exercises.json');
-  const exercisesData = JSON.parse(fs.readFileSync(exercisesPath, 'utf-8'));
+  const exercises = mergeWithMoveKit(JSON.parse(fs.readFileSync(exercisesPath, 'utf-8')).exercises || []);
   
-  const exercise = exercisesData.exercises.find(
-    (e: any) => e.name.toLowerCase() === exerciseName.toLowerCase()
-  );
+  const exercise = findExerciseByName(exercises, exerciseName);
   
   return exercise?.id || null;
 }

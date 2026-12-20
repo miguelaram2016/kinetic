@@ -16,7 +16,10 @@ export type MuscleGroup =
   | 'obliques'
   | 'traps'
   | 'lats'
-  | 'lower-back';
+  | 'lower-back'
+  | 'adductors'
+  | 'neck'
+  | 'tibialis';
 
 export type Equipment = 
   | 'barbell'
@@ -30,7 +33,10 @@ export type Equipment =
   | 'ez-bar'
   | 'trx'
   | 'medicine-ball'
-  | 'foam-roller';
+  | 'foam-roller'
+  | 'backpack' | 'battle-ropes' | 'bench' | 'bicycle' | 'box' | 'chair' | 'dip-bars'
+  | 'dowel' | 'landmine' | 'pole' | 'pull-up-bar' | 'sled' | 'slider' | 'squat-rack'
+  | 'stability-ball' | 'towel' | 'wall' | 'weight-plate' | 'wrist-roller';
 
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
 
@@ -42,7 +48,8 @@ export type MovementPattern =
   | 'carry'
   | 'rotation'
   | 'isolation'
-  | 'anti-rotation';
+  | 'anti-rotation'
+  | 'cardio' | 'core' | 'hip-abduction' | 'lunge' | 'mobility' | 'plyometric' | 'stretch';
 
 export interface ExerciseInstruction {
   step: number;
@@ -62,6 +69,15 @@ export interface Exercise {
   imageUrl?: string;
   movementPattern: MovementPattern[];
   caloriesPerMinute?: number;
+  moveKitId?: string;
+  moveKitSlug?: string;
+  aliases?: string[];
+  localized?: Record<string, { name: string; aliases: string[] }>;
+  mechanic?: string | null;
+  forceType?: string;
+  isUnilateral?: boolean;
+  met?: number;
+  implementsNeeded?: number | null;
 }
 
 export interface ExerciseCategory {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { mergeWithMoveKit, exerciseAttribution, exerciseCatalogSource, matchesExercise } from '@/lib/exercise-utils';
 
 const DATA_DIR = path.join(process.cwd(), 'src', 'data');
 const API_KEY = process.env.KINETIC_API_KEY || 'kinetic-dev-key';
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
       fs.readFileSync(path.join(DATA_DIR, 'exercises.json'), 'utf-8')
     );
     
-    let exercises = exercisesData.exercises || [];
+    let exercises = mergeWithMoveKit(exercisesData.exercises || []);
     
     // Apply filters
     if (muscleGroup) {
@@ -47,12 +48,12 @@ export async function GET(request: NextRequest) {
     if (search) {
       const searchLower = search.toLowerCase();
       exercises = exercises.filter((e: any) => 
-        e.name.toLowerCase().includes(searchLower) ||
+        matchesExercise(e, searchLower) ||
         e.description?.toLowerCase().includes(searchLower)
       );
     }
     
-    return NextResponse.json({ exercises });
+    return NextResponse.json({ exercises, attribution: exerciseAttribution, catalogSource: exerciseCatalogSource });
   } catch {
     return NextResponse.json({ error: 'Failed to read exercises' }, { status: 500 });
   }

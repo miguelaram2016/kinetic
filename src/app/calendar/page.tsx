@@ -134,7 +134,7 @@ export default function CalendarPage() {
     // Get suggested sets/reps based on difficulty
     const defaultSets = exercise.difficulty === 'beginner' ? 3 : exercise.difficulty === 'intermediate' ? 4 : 5;
     const defaultReps = exercise.movementPattern.includes('squat') || exercise.movementPattern.includes('hinge') ? 8 : 10;
-    const defaultWeight = exercise.equipment.includes('bodyweight') ? 0 : 45;
+    const defaultWeight = exercise.id.startsWith('movekit-') || exercise.equipment.includes('bodyweight') ? 0 : 45;
 
     const newExercise: Exercise = {
       id: generateId(),

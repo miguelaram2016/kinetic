@@ -1,14 +1,15 @@
 'use client';
 
-import { getExerciseByName } from '@/lib/exercise-utils';
+import { getExerciseByName, getExerciseById } from '@/lib/exercise-utils';
 
 interface ExerciseDetailProps {
   exerciseName: string;
+  exerciseRef?: string;
   compact?: boolean;
 }
 
-export default function ExerciseDetail({ exerciseName, compact = false }: ExerciseDetailProps) {
-  const exercise = getExerciseByName(exerciseName);
+export default function ExerciseDetail({ exerciseName, exerciseRef, compact = false }: ExerciseDetailProps) {
+  const exercise = (exerciseRef ? getExerciseById(exerciseRef) : undefined) || getExerciseByName(exerciseName);
 
   if (!exercise) {
     return (
@@ -38,6 +39,7 @@ export default function ExerciseDetail({ exerciseName, compact = false }: Exerci
         
         <div className="text-gray-300 text-xs space-y-1">
           <p className="font-medium text-gray-400">Instructions:</p>
+          {!exercise.instructions.length && <p>Coaching instructions are not yet available.</p>}
           {exercise.instructions.map((step, i) => (
             <p key={i} className="mb-1">• {step}</p>
           ))}
@@ -52,6 +54,7 @@ export default function ExerciseDetail({ exerciseName, compact = false }: Exerci
           </div>
         )}
 
+        {exercise.moveKitId && <p className="text-xs text-gray-400"><span>Exercise data by <a className="underline hover:text-white" href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a> · <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (metadata adapted).</span></p>}
         {/* Video Embed */}
         {exercise.videoUrl && (
           <div>
@@ -118,6 +121,7 @@ export default function ExerciseDetail({ exerciseName, compact = false }: Exerci
       {/* Instructions */}
       <div>
         <h4 className="text-sm font-medium text-gray-400 mb-2">Instructions</h4>
+        {!exercise.instructions.length && <p className="text-sm text-gray-400">Coaching instructions are not yet available.</p>}
         <ol className="space-y-2">
           {exercise.instructions.map((step, index) => (
             <li key={index} className="flex gap-3 text-sm text-gray-300">
@@ -143,6 +147,7 @@ export default function ExerciseDetail({ exerciseName, compact = false }: Exerci
         </div>
       )}
 
+      {exercise.moveKitId && <p className="text-xs text-gray-400"><span>Exercise data by <a className="underline hover:text-white" href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a> · <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (metadata adapted).</span></p>}
       {/* Video */}
       {exercise.videoUrl && (
         <div>
